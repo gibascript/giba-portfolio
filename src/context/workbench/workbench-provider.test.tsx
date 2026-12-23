@@ -20,12 +20,11 @@ describe('WorkbenchProvider', () => {
     window.history.replaceState(null, '', '/');
   });
 
-  it('starts on the hero with the about file open alone', () => {
+  it('starts on the hero with the about file active', () => {
     const { result } = renderWorkbench();
 
     expect(result.current.workbench.stage).toBe('hero');
     expect(result.current.workbench.activeFile).toBe('about');
-    expect(result.current.workbench.openTabs).toEqual(['about']);
   });
 
   it('opens the next and previous files in explorer order, wrapping around', () => {
@@ -36,18 +35,6 @@ describe('WorkbenchProvider', () => {
 
     act(() => result.current.workbench.stepFile(1));
     expect(result.current.workbench.activeFile).toBe('about');
-    expect(result.current.workbench.openTabs).toEqual(['about', 'contact']);
-  });
-
-  it('reopens about after the last tab is closed', () => {
-    const { result } = renderWorkbench();
-
-    act(() => result.current.workbench.openFile('stack'));
-    act(() => result.current.workbench.closeTab('about'));
-    act(() => result.current.workbench.closeTab('stack'));
-
-    expect(result.current.workbench.activeFile).toBe('about');
-    expect(result.current.workbench.openTabs).toEqual(['about']);
   });
 
   describe('URL hash', () => {
@@ -80,6 +67,39 @@ describe('WorkbenchProvider', () => {
         window.dispatchEvent(new PopStateEvent('popstate'));
       });
       expect(result.current.workbench.stage).toBe('hero');
+    });
+
+    it('adds a history entry per file opened, none per file reached', () => {
+      const { result } = renderWorkbench();
+      const start = window.history.length;
+
+      act(() => result.current.workbench.openFile('stack'));
+      expect(window.history.length).toBe(start + 1);
+
+      act(() => result.current.workbench.reachFile('education'));
+      expect(window.location.hash).toBe('#/education');
+      expect(window.history.length).toBe(start + 1);
+
+      act(() => result.current.workbench.openFile('education'));
+      act(() => result.current.workbench.reachFile('testimonials'));
+      expect(window.location.hash).toBe('#/testimonials');
+      expect(window.history.length).toBe(start + 1);
+    });
+
+    it('adds no entry when going forward from the hero to another file', () => {
+      vi.useFakeTimers({ toFake: ['requestAnimationFrame'] });
+      const { result } = renderWorkbench(false);
+      const start = window.history.length;
+
+      act(() => {
+        window.history.replaceState(null, '', '/#/stack');
+        window.dispatchEvent(new PopStateEvent('popstate'));
+      });
+      act(() => vi.advanceTimersByTime(3000));
+
+      expect(result.current.workbench.stage).toBe('workbench');
+      expect(window.location.hash).toBe('#/stack');
+      expect(window.history.length).toBe(start);
     });
 
     it('drops an unknown hash', () => {

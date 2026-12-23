@@ -33,8 +33,12 @@ seção do portfólio é um "arquivo" com a cara do seu tipo (`.md`, `.ts`,
   workbench e de volta, e a transição para onde a rolagem parar. Também dá para
   entrar pelo botão "Abrir workbench" ou pelo explorer do hero.
 - **Workbench:** explorer com os 8 arquivos e links (GitHub, LinkedIn,
-  currículo), abas que podem ser fechadas, trilha `portfolio › arquivo` e
-  paginação anterior/próximo. Abaixo de 860px, o explorer vira uma gaveta.
+  currículo), uma aba por arquivo, trilha `portfolio › arquivo` e paginação
+  anterior/próximo. Abaixo de 860px, o explorer vira uma gaveta.
+- **Rolagem contínua:** os 8 arquivos ficam empilhados em uma só rolagem
+  nativa. Explorer, abas e URL acompanham o arquivo que está sendo lido, uma
+  linha no topo mostra o progresso e cada seção surge na primeira vez que
+  aparece.
 - **Paleta de comandos** (`⌘K` / `Ctrl K`): busca que ignora acentos e
   maiúsculas e reúne seções, ações (trocar idioma, copiar e-mail, baixar o
   currículo, voltar ao início, ligar/desligar atalhos) e links.
@@ -67,8 +71,9 @@ escolha fica salva no navegador.
   hero e workbench, o foco vai para a tela visível, e a outra fica `inert`.
 - Elementos decorativos ("código", numeração de linhas) ficam escondidos dos
   leitores de tela.
-- Com `prefers-reduced-motion`, a transição vira um corte direto e o texto
-  digitado aparece inteiro.
+- Com `prefers-reduced-motion`, a transição e os saltos entre arquivos viram um
+  corte direto, as seções já aparecem prontas e o texto digitado aparece
+  inteiro.
 - Lighthouse (desktop, build de produção): 100 em performance, boas práticas e
   SEO, e 96 em acessibilidade.
 
@@ -119,7 +124,7 @@ src/
   context/            # locale (idioma) e workbench (arquivos, estágio, paleta, atalhos)
   components/         # UI compartilhada: Button, Kbd, Tabs, ListItem, Code, Section, Timeline…
   hooks/              # use-media-query, use-local-storage, use-clipboard
-  utils/              # funções puras: cn, locale, open-files, cyclic-step, platform
+  utils/              # funções puras: cn, locale, cyclic-step, platform
   constants/          # arquivos do workbench, links, textos de interface, atalhos
   styles/             # fontes, paleta crua, tokens do @theme, base e utilitários
   assets/             # fontes, ícones e o currículo em PDF

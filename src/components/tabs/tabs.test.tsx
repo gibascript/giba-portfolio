@@ -1,26 +1,23 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { Tab, TabClose, Tabs, TabTrigger } from './tabs';
+import { Tab, Tabs, TabTrigger } from './tabs';
 
 describe('components/Tabs', () => {
-  it('closes a tab without selecting it', async () => {
+  it('selects a tab named only by its file, not by the icon', async () => {
     const onSelect = vi.fn();
-    const onClose = vi.fn();
     render(
       <Tabs>
         <Tab active>
-          <TabTrigger onClick={onSelect}>sobre.md</TabTrigger>
-          <TabClose aria-label="Fechar sobre.md" onClick={onClose} />
+          <TabTrigger icon="markdown" onClick={onSelect}>
+            sobre.md
+          </TabTrigger>
         </Tab>
       </Tabs>,
     );
 
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Fechar sobre.md' }),
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'sobre.md' }));
 
-    expect(onClose).toHaveBeenCalledOnce();
-    expect(onSelect).not.toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalledOnce();
   });
 });

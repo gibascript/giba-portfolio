@@ -73,7 +73,7 @@ src/
   constants/                # app-wide constants (links, breakpoints, workbench files)
   styles/                   # global.css entry, fonts, raw palette, Tailwind theme, base
   assets/                   # fonts, icons, the CV
-  test/                     # Vitest setup, test doubles (matchMedia, <dialog>) and renderWithProviders
+  test/                     # Vitest setup, test doubles (matchMedia, observers, reel layout…) and renderWithProviders
 ```
 
 A feature is self-contained and mirrors the same layout inside its folder:
@@ -146,7 +146,8 @@ Tailwind CSS 4, configured in CSS. `src/styles/global.css` imports, in order:
 - `theme.css`: the semantic tokens as `@theme` variables;
 - `base.css`: element defaults (focus ring, links, scrollbars, reduced motion);
 - `utilities.css`: custom `@utility` classes that need values a token cannot
-  express, such as the stage transition driven by `--stage-progress`.
+  express, such as the stage transition driven by `--stage-progress` or the
+  fade of the editor `reel`.
 
 Rules:
 

@@ -13,7 +13,7 @@ de comandos e barra de status. Cada seção do portfólio é um "arquivo".
 ```mermaid
 flowchart TD
   App["app.tsx"] --> Locale["LocaleProvider (pt-BR | en)"]
-  Locale --> Workbench["WorkbenchProvider (arquivo ativo, abas, estágio, clipboard)"]
+  Locale --> Workbench["WorkbenchProvider (arquivo ativo, estágio, clipboard)"]
   Workbench --> Stage["features/stage (camadas, rolagem, foco)"]
   Stage --> Hero["features/hero"]
   Stage --> Shell["features/workbench (barra de título, explorer, abas, editor)"]
@@ -32,22 +32,66 @@ uma feature nunca importa outra. O tipo exige as 8 seções.
 ┌ header: ☰ (só < md) · gilberto-alves. · arquivo — portfolio · Baixar currículo ┐
 ├ nav explorer (260px) ┬ abas (Arquivos abertos) ─────────────────────────────┤
 │ PORTFOLIO            │ portfolio › arquivo                                 │
-│   arquivos…          ├ main ──────────────────────────────────────────────┤
-│ LINKS                │ 1  │ seção do arquivo ativo (até 980px)            │
-│   GitHub ↗           │ 2  │ …                                             │
-│   LinkedIn ↗         │ …  │ [ ← anterior            próximo → ]           │
-│   Baixar currículo ↓ │    │                                               │
+│   arquivos…          ├━━━━━━━━━ progresso ━━━━━━━━━───────────────────────┤
+│ LINKS                │ 1  │ sobre.md (até 980px)                          │
+│   GitHub ↗           │ 2  │ [ ← contato.sh     experiencia.ts → ]         │
+│   LinkedIn ↗         │ …  │ experiencia.ts                                │
+│   Baixar currículo ↓ │    │ … os 8 arquivos, em uma só rolagem (main)     │
 └──────────────────────┴────┴───────────────────────────────────────────────┘
 ```
 
 - Abaixo de `md` (860px) o explorer vira gaveta sobre o editor, aberta pelo ☰
   (`aria-expanded`/`aria-controls`). Abrir qualquer arquivo fecha a gaveta.
-- O editor é remontado por arquivo (`key`), então cada arquivo abre no topo e
-  com o fade de entrada.
-- A numeração de linhas acompanha a altura do conteúdo (`ResizeObserver`, uma
-  linha a cada 20px, no mínimo 40) e é `aria-hidden`.
-- Fechar a aba ativa ativa a última aba restante; fechar a última reabre
-  `sobre.md`.
+- A barra de abas mostra sempre os 8 arquivos. Quando não cabem, a aba ativa é
+  mantida à vista movendo só o `scrollLeft` da própria barra
+  (`scrollIntoView` rolaria também os ancestrais e, no Chrome, cancelaria a
+  rolagem do editor).
+- A numeração de linhas acompanha a altura do conteúdo inteiro
+  (`ResizeObserver`, uma linha a cada 20px) e é `aria-hidden`.
+- Cada arquivo termina com o próprio pager (um `group` nomeado pelo arquivo),
+  que leva aos vizinhos **daquele** arquivo, com volta nas pontas.
+
+### Rolagem contínua do editor (`useReel`)
+
+O `main` é um único contêiner de rolagem nativa (sem scroll-snap, sem
+interceptar a roda, sem biblioteca) com os 8 arquivos empilhados na ordem de
+`workbenchFileIds`, cada um em um elemento `data-chapter`.
+
+```mermaid
+flowchart LR
+  Open["openFile / stepFile / URL"] -->|"visit + 1"| Jump["useReelJump: rola até o arquivo"]
+  Jump --> Lock["useJumpLock: ignora os arquivos no caminho"]
+  Lock -->|"chegou, parou ou foi interrompido"| Follow
+  Scroll["scroll (1 por quadro)"] --> Follow["useReelPlace: arquivo no meio da tela"]
+  Follow -->|"só se mudou"| Reach["reachFile (URL: replaceState)"]
+  Scroll --> Paint["--reel-progress (linha do topo)"]
+```
+
+- **Arquivo ativo:** é o que cruza o meio do `main`. Cada arquivo tem pelo
+  menos 70% da altura do `main` (`min-h-chapter`) e o último, 100%
+  (`min-h-chapter-last`), então todo arquivo aberto alcança o topo e continua
+  ativo ali, em qualquer tela. As medidas usam `cqh`: o `main` é um _size
+  container_.
+- **Salto:** abrir um arquivo o ativa na hora e trava o acompanhamento até a
+  rolagem terminar. A trava observa a posição a cada quadro e solta ao chegar
+  ou após 20 quadros parados; não depende de `scrollend`. Roda, toque ou tecla
+  de rolagem cancelam o salto onde ele estiver; um novo salto substitui o
+  anterior.
+- O salto é suave com o workbench à vista, e instantâneo vindo do hero, em um
+  link direto e com `prefers-reduced-motion`.
+- **Lugar do leitor:** quando o layout muda (idioma, tamanho da janela, fonte
+  que chega depois), a rolagem volta ao mesmo ponto do mesmo arquivo. A
+  ancoragem do navegador fica desligada, porque nem todos a têm.
+- **Por quadro** só muda a variável CSS `--reel-progress`; o React renderiza
+  apenas quando o arquivo ativo muda.
+- **Bordas:** a utilidade `reel` esmaece o topo (24px) e o fim (48px) com
+  `mask-image`. O respiro de cada arquivo é maior que o esmaecimento, e o
+  `scroll-padding` mantém o foco do teclado fora dele. A linha de progresso
+  fica fora do `main`, sem máscara. Não há barra de rolagem no `main`, no hero
+  nem nas abas (`no-scrollbar`).
+- **Entrada das seções:** `Section` surge uma única vez, ao ser vista
+  (`IntersectionObserver` com `threshold` 0, pois no celular uma seção tem
+  várias telas de altura). Com movimento reduzido o conteúdo nunca é escondido.
 
 ### Barra de status (`features/app-status`)
 
@@ -61,7 +105,7 @@ atualizada a cada segundo) e o botão `PT-BR | EN`.
 ```
  hero ──(rolar ↓, "Abrir workbench", arquivo do explorer do hero)──▶ workbench
    ▲                                                                  │
-   └──────────(rolar ↑ no topo do arquivo, logo, arquivo na barra de status)
+   └──────────(rolar ↑ no topo do editor, logo, arquivo na barra de status)
 ```
 
 - O `Stage` empilha as duas telas (recebidas do `app.tsx` como `heroScreen` e
@@ -80,12 +124,14 @@ atualizada a cada segundo) e o botão `PT-BR | EN`.
   conteúdo de uma página, e a transição **fica onde a rolagem parar**, sem
   encaixe. Parada no meio, a tela atual é a que passou da metade. Nas pontas,
   a rolagem primeiro rola o conteúdo que ainda tem para onde ir (o hero para
-  baixo; o arquivo aberto para cima).
+  baixo; o editor para cima).
 - A URL só muda quando a página repousa num estágio (só uma tela visível);
   parada no meio, mantém o último hash.
 - Com `prefers-reduced-motion`, qualquer movimento vai direto ao estágio.
 - Foco: se a troca deixa o foco na tela que ficou `inert` (ou no `body`), ele
-  vai para a tela nova.
+  vai para a tela nova: no workbench, para o `main`, que assim rola com as
+  setas, PageDown e espaço. Um link direto para um arquivo também começa com o
+  foco ali.
 - O hero (`features/hero`) tem o nome como `h1`, os papéis digitados (leitores
   de tela recebem só o primeiro; com movimento reduzido ele aparece inteiro), a
   headline, o botão "Abrir workbench" e um explorer que abre cada arquivo.
@@ -95,7 +141,7 @@ atualizada a cada segundo) e o botão `PT-BR | EN`.
 | Contexto (`src/context/`) | Responsabilidade | Status |
 | --- | --- | --- |
 | `locale/` | idioma ativo (`pt` padrão, `en`), persistência em `localStorage` (`gb-portfolio-lang`), `<html lang>`, `toggleLocale` | implementado |
-| `workbench/` | arquivo ativo e abas (`openFile`, `closeTab`, `stepFile`), clipboard compartilhado | implementado |
+| `workbench/` | arquivo ativo: `openFile` e `stepFile` navegam (contam uma `visit`), `reachFile` registra o arquivo alcançado pela rolagem; clipboard compartilhado | implementado |
 | `workbench/` (estágio) | `stage`, visibilidade das telas, `showStage`, `moveStageBy` (ver Estágios) | implementado |
 | `workbench/` (paleta) | `paletteOpen`, `openPalette`, `closePalette`, `togglePalette` | implementado |
 | `workbench/` (atalhos) | `shortcutsEnabled`, `toggleShortcuts` (`localStorage` `gb-portfolio-shortcuts`) | implementado |
@@ -107,8 +153,10 @@ O hash segue a tela pelo `id` do arquivo, que não muda com o idioma:
 
 - Um link com `#/contact` abre direto no workbench, com o arquivo aberto e sem
   animação.
-- Cada troca de tela vira uma entrada no histórico: voltar e avançar do
-  navegador passeiam pelos arquivos e pelo hero.
+- Abrir um arquivo ou trocar de estágio cria uma entrada no histórico; mudar de
+  arquivo rolando só atualiza a entrada atual (`replaceState`).
+- Voltar e avançar do navegador passeiam pelos arquivos abertos e pelo hero,
+  rolando até o arquivo, sem criar entradas.
 - Um hash desconhecido é descartado na primeira sincronização (sem criar
   entrada).
 
@@ -125,7 +173,6 @@ O hash segue a tela pelo `id` do arquivo, que não muda com o idioma:
 | `hooks/use-clipboard` | copia e marca `copied` por 2,2 s; cópia recusada não é anunciada |
 | `utils/locale` | `Locale`, `Localized<T>`, `isLocale`, `htmlLangs` |
 | `utils/cyclic-step` | passo circular para arquivo anterior/próximo |
-| `utils/open-files` | regras puras de abrir arquivo e fechar aba |
 
 ## Design tokens
 
@@ -137,7 +184,8 @@ global.css ─┬─ tailwindcss
             ├─ fonts.css    Iosevka (woff2, subset latino, ~220 KB no total)
             ├─ tokens.css   paleta crua: --gray-*, --ink-*, --syn-*, --ayu-*
             ├─ theme.css    @theme: tokens semânticos do Tailwind
-            └─ base.css     padrões de elementos (foco, links, scrollbar, reduced motion)
+            ├─ base.css     padrões de elementos (foco, links, scrollbar, reduced motion)
+            └─ utilities.css  @utility próprias (stage-*, reel, section-reveal, no-scrollbar)
 ```
 
 Princípios do giba-ds aplicados no tema:
@@ -157,8 +205,9 @@ Princípios do giba-ds aplicados no tema:
 - **Medidas do editor**: `h-title-bar` (38px), `h-tab-bar` (36px),
   `h-status-bar` (24px), `w-sidebar` (260px), `w-gutter` (64px, numeração de
   linhas).
-- **Movimento** curto e ease-out: `animate-reveal` (200ms), `animate-blink`
-  (cursor do hero).
+- **Movimento** curto e ease-out: `animate-reveal-fast` (120ms, paleta),
+  `animate-blink` (cursor do hero). A exceção é a entrada das seções
+  (`section-reveal`), que assenta em cerca de 1s com `--ease-reveal`.
 
 As escalas padrão do Tailwind substituídas são zeradas, então classes fora do
 design system (`bg-red-500`, `text-base`) não geram CSS.
@@ -175,10 +224,10 @@ estado de hover em JavaScript).
 | `Kbd` | — | teclas: `⌘`, `K`, `esc`, `[`, `]` |
 | `FileIcon` | — | ícones de tipo de arquivo (`markdown`, `typescript`, `react`, `json`, `yaml`, `shell`, `folder-open`), decorativos |
 | `ListItem` | — | linhas do explorer: `icon`, `nested`, `chevron`; selecionada via `aria-current="page"` |
-| `Tabs` | `Tab`, `TabTrigger`, `TabClose` | abas de arquivos abertos (`icon` no `TabTrigger`); fechar e selecionar são botões separados |
+| `Tabs` | `Tab`, `TabTrigger` | abas de arquivos (`icon` no `TabTrigger`) |
 | `StatusBar` | `StatusBarGroup`, `StatusBarItem`, `StatusBarButton` | rodapé (`contentinfo`) com textos e ações |
 | `Code` | `CodeToken` | linhas de código em Iosevka; `CodeToken` colore por `kind` (`comment`, `keyword`, `function`, `property`, `string`, `punctuation`) |
-| `Section` | `SectionTitle` | cada arquivo do portfólio; a seção é rotulada pelo título automaticamente |
+| `Section` | `SectionTitle` | cada arquivo do portfólio; a seção é rotulada pelo título e surge ao ser vista |
 | `Timeline` | `TimelineItem`, `TimelinePeriod`, `TimelineBody`, `TimelineTitle` | experiência e formação |
 | `Overline` | — | rótulo de painel em caixa alta, 10px ("EXPLORER", "LINKS"); polimórfico (`as="h2"`) |
 
@@ -263,8 +312,7 @@ Ajustes de acessibilidade sobre o protótipo:
   botão da barra de status (`EN` em `text-faint`, 1,87:1), texto real que segue
   pendente.
 - **Tamanho de alvo:** as linhas do explorer têm 24px de altura (o VS Code usa
-  22px) e o "×" das abas tem uma área de clique de 24px em volta do glifo
-  (WCAG 2.5.8).
+  22px) (WCAG 2.5.8).
 
 ## Roteiro
 

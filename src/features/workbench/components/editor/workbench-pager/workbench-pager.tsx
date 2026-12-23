@@ -10,53 +10,56 @@ import type { Locale } from '@/utils/locale';
 
 type WorkbenchPagerProps = {
   locale: Locale;
-  activeFile: WorkbenchFileId;
+  file: WorkbenchFileId;
+  active: boolean;
   shortcutsEnabled: boolean;
-  onStep: (delta: number) => void;
+  onOpenFile: (id: WorkbenchFileId) => void;
 };
 
 /**
- * Previous and next file links under the open file, with their `[` and `]`
+ * Previous and next file buttons at the end of a `file`, with the `[` and `]`
  * keys while the single-key shortcuts are on. The ends wrap: after the last
- * file comes the first.
+ * file comes the first. The keys step from the active file, so only its pager
+ * announces them. A group, not a `nav`: one landmark per file would be noise.
  */
 export function WorkbenchPager({
   locale,
-  activeFile,
+  file,
+  active,
   shortcutsEnabled,
-  onStep,
+  onOpenFile,
 }: WorkbenchPagerProps) {
   const text = workbenchText[locale];
-  const previous =
-    workbenchFiles[cyclicStep(workbenchFileIds, activeFile, -1)].name[locale];
-  const next =
-    workbenchFiles[cyclicStep(workbenchFileIds, activeFile, 1)].name[locale];
+  const previous = workbenchFiles[cyclicStep(workbenchFileIds, file, -1)];
+  const next = workbenchFiles[cyclicStep(workbenchFileIds, file, 1)];
+  const keysApply = active && shortcutsEnabled;
 
   return (
-    <nav
-      aria-label={text.pager}
-      className="mt-16 flex justify-between gap-4 border-t border-subtle pt-5 font-mono text-md"
+    <div
+      role="group"
+      aria-label={text.pager(workbenchFiles[file].name[locale])}
+      className="flex justify-between gap-4 border-t border-subtle pt-5 font-mono text-md"
     >
       <button
         type="button"
-        aria-label={text.previousFile(previous)}
-        aria-keyshortcuts={shortcutsEnabled ? '[' : undefined}
-        onClick={() => onStep(-1)}
+        aria-label={text.previousFile(previous.name[locale])}
+        aria-keyshortcuts={keysApply ? '[' : undefined}
+        onClick={() => onOpenFile(previous.id)}
         className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-strong"
       >
         {shortcutsEnabled && <Kbd>[</Kbd>}
-        <span>← {previous}</span>
+        <span>← {previous.name[locale]}</span>
       </button>
       <button
         type="button"
-        aria-label={text.nextFile(next)}
-        aria-keyshortcuts={shortcutsEnabled ? ']' : undefined}
-        onClick={() => onStep(1)}
+        aria-label={text.nextFile(next.name[locale])}
+        aria-keyshortcuts={keysApply ? ']' : undefined}
+        onClick={() => onOpenFile(next.id)}
         className="flex items-center gap-2 rounded-sm px-2 py-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-strong"
       >
-        <span>{next} →</span>
+        <span>{next.name[locale]} →</span>
         {shortcutsEnabled && <Kbd>]</Kbd>}
       </button>
-    </nav>
+    </div>
   );
 }

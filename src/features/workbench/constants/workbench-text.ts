@@ -2,8 +2,7 @@ import type { Localized } from '@/utils/locale';
 
 type WorkbenchText = {
   openFiles: string;
-  closeTab: (fileName: string) => string;
-  pager: string;
+  pager: (fileName: string) => string;
   previousFile: (fileName: string) => string;
   nextFile: (fileName: string) => string;
 };
@@ -15,15 +14,13 @@ export const projectName = 'portfolio';
 export const workbenchText: Localized<WorkbenchText> = {
   pt: {
     openFiles: 'Arquivos abertos',
-    closeTab: (fileName) => `Fechar ${fileName}`,
-    pager: 'Navegação entre arquivos',
+    pager: (fileName) => `Arquivos vizinhos de ${fileName}`,
     previousFile: (fileName) => `Arquivo anterior: ${fileName}`,
     nextFile: (fileName) => `Próximo arquivo: ${fileName}`,
   },
   en: {
     openFiles: 'Open files',
-    closeTab: (fileName) => `Close ${fileName}`,
-    pager: 'File navigation',
+    pager: (fileName) => `Files next to ${fileName}`,
     previousFile: (fileName) => `Previous file: ${fileName}`,
     nextFile: (fileName) => `Next file: ${fileName}`,
   },
