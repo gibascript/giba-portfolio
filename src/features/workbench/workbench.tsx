@@ -1,5 +1,6 @@
 import { useId, type ComponentType } from 'react';
 import {
+  workbenchFileIds,
   workbenchFiles,
   type WorkbenchFileId,
 } from '@/constants/workbench-files';
@@ -19,23 +20,15 @@ type WorkbenchProps = {
 
 /**
  * The editor workbench: title bar, explorer, tabs, file path and the editor
- * with the open file and its pager. `files` holds the section of each file,
- * given by the app so that this feature does not import the others.
+ * with every file stacked, each with its pager. `files` holds the section of
+ * each file, given by the app so that this feature does not import the others.
  */
 export default function Workbench({ files }: WorkbenchProps) {
   const locale = useLocaleContext();
   const workbench = useWorkbenchContext();
-  const drawer = useExplorerDrawer(
-    `${workbench.stage}/${workbench.activeFile}`,
-  );
+  const drawer = useExplorerDrawer(`${workbench.stage}/${workbench.visit}`);
   const explorerId = useId();
   const fileName = workbenchFiles[workbench.activeFile].name[locale.locale];
-  const File = files[workbench.activeFile];
-
-  const openFromExplorer = (id: WorkbenchFileId) => {
-    drawer.close();
-    workbench.openFile(id);
-  };
 
   return (
     <div className="flex h-full flex-col bg-surface">
@@ -54,15 +47,13 @@ export default function Workbench({ files }: WorkbenchProps) {
           locale={locale.locale}
           activeFile={workbench.activeFile}
           open={drawer.open}
-          onOpenFile={openFromExplorer}
+          onOpenFile={workbench.openFile}
         />
         <div className="flex min-w-0 flex-1 flex-col">
           <WorkbenchTabs
             locale={locale.locale}
-            tabs={workbench.openTabs}
             activeFile={workbench.activeFile}
             onOpenFile={workbench.openFile}
-            onCloseTab={workbench.closeTab}
           />
           <p className="flex h-6 shrink-0 items-center gap-1.5 px-4 text-md text-muted">
             <span>{projectName}</span>
@@ -71,14 +62,32 @@ export default function Workbench({ files }: WorkbenchProps) {
             </span>
             <span className="text-body">{fileName}</span>
           </p>
-          <WorkbenchEditor key={workbench.activeFile}>
-            <File />
-            <WorkbenchPager
-              locale={locale.locale}
-              activeFile={workbench.activeFile}
-              shortcutsEnabled={workbench.shortcutsEnabled}
-              onStep={workbench.stepFile}
-            />
+          <WorkbenchEditor
+            activeFile={workbench.activeFile}
+            visit={workbench.visit}
+            showing={workbench.stage === 'workbench'}
+            onReachFile={workbench.reachFile}
+          >
+            {workbenchFileIds.map((fileId) => {
+              const File = files[fileId];
+
+              return (
+                <div
+                  key={fileId}
+                  data-chapter={fileId}
+                  className="flex min-h-chapter flex-col justify-between gap-16 pt-8 pb-20 last:min-h-chapter-last"
+                >
+                  <File />
+                  <WorkbenchPager
+                    locale={locale.locale}
+                    file={fileId}
+                    active={fileId === workbench.activeFile}
+                    shortcutsEnabled={workbench.shortcutsEnabled}
+                    onOpenFile={workbench.openFile}
+                  />
+                </div>
+              );
+            })}
           </WorkbenchEditor>
         </div>
       </div>

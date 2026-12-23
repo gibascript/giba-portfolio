@@ -106,6 +106,16 @@
   /* Command palette: width, and drop from the top of the viewport. */
   --spacing-palette: min(600px, 92vw);
   --spacing-palette-top: 12vh;
+  /*
+   * Files stacked in the editor reel, at least this tall. The active file is
+   * the one at the middle of the reel, so a file scrolled to its start must
+   * reach past it, and the last one must be able to scroll to its start.
+   */
+  --spacing-chapter: 70cqh;
+  --spacing-chapter-last: 100cqh;
+  /* Fade of the reel at its edges; shorter than the padding of a chapter. */
+  --spacing-reel-fade-top: 24px;
+  --spacing-reel-fade-bottom: 48px;
 
   /* Responsive card grids: as many columns as fit, each at least this wide. */
   --grid-template-columns-cards: repeat(
@@ -143,11 +153,14 @@
   --shadow-lift: 0 -24px 48px rgb(0 0 0 / 0.6);
   --shadow-focus: 0 0 0 2px var(--ayu-accent);
 
-  /* Motion: short and ease-out; fades only. */
+  /*
+   * Motion: short and ease-out; fades only. Sections are the exception: they
+   * settle slowly the first time they are seen.
+   */
   --ease-out: cubic-bezier(0, 0, 0.58, 1);
+  --ease-reveal: cubic-bezier(0.16, 1, 0.3, 1);
   --default-transition-duration: 120ms;
   --default-transition-timing-function: var(--ease-out);
-  --animate-reveal: reveal 200ms var(--ease-out);
   --animate-reveal-fast: reveal 120ms var(--ease-out);
   --animate-blink: blink 1s steps(1) infinite;
 

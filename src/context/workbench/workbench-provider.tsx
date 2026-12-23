@@ -2,8 +2,8 @@ import { useState, type PropsWithChildren } from 'react';
 import type { WorkbenchFileId } from '@/constants/workbench-files';
 import { useLocaleContext } from '@/context/locale/use-locale-context';
 import { useClipboard } from '@/hooks/use-clipboard';
+import { useActiveFile } from './hooks/use-active-file';
 import { useHashSync } from './hooks/use-hash-sync';
-import { useOpenFiles } from './hooks/use-open-files';
 import { usePalette } from './hooks/use-palette';
 import { useShortcutsPreference } from './hooks/use-shortcuts-preference';
 import { useSingleKeyShortcuts } from './hooks/use-single-key-shortcuts';
@@ -12,7 +12,7 @@ import { fileFromHash } from './utils/file-hash';
 import { WorkbenchContext } from './workbench-context';
 
 /**
- * Provides the {@link WorkbenchContext}: open files, stage transition, command
+ * Provides the {@link WorkbenchContext}: active file, stage transition, command
  * palette, shortcuts preference and clipboard.
  *
  * @remarks
@@ -24,18 +24,18 @@ import { WorkbenchContext } from './workbench-context';
 export function WorkbenchProvider({ children }: PropsWithChildren) {
   const locale = useLocaleContext();
   const [initialFile] = useState(() => fileFromHash(window.location.hash));
-  const openFiles = useOpenFiles(initialFile ?? undefined);
+  const files = useActiveFile(initialFile ?? undefined);
   const stageMotion = useStageMotion(initialFile ? 'workbench' : 'hero');
   const palette = usePalette();
   const shortcuts = useShortcutsPreference();
   const clipboard = useClipboard();
 
   const openFile = (id: WorkbenchFileId) => {
-    openFiles.openFile(id);
+    files.openFile(id);
     stageMotion.showStage('workbench');
   };
   const stepFile = (delta: number) => {
-    openFiles.stepFile(delta);
+    files.stepFile(delta);
     stageMotion.showStage('workbench');
   };
   const showHero = () => stageMotion.showStage('hero');
@@ -45,7 +45,8 @@ export function WorkbenchProvider({ children }: PropsWithChildren) {
       stageMotion.heroVisible === stageMotion.workbenchVisible
         ? null
         : stageMotion.stage,
-    activeFile: openFiles.activeFile,
+    activeFile: files.activeFile,
+    visit: files.visit,
     openFile,
     showHero,
   });
@@ -64,7 +65,7 @@ export function WorkbenchProvider({ children }: PropsWithChildren) {
   return (
     <WorkbenchContext
       value={{
-        ...openFiles,
+        ...files,
         ...stageMotion,
         ...palette,
         ...shortcuts,

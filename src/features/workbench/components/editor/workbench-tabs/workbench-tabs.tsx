@@ -1,48 +1,46 @@
-import { Tab, TabClose, Tabs, TabTrigger } from '@/components/tabs';
+import { Tab, Tabs, TabTrigger } from '@/components/tabs';
 import {
+  workbenchFileIds,
   workbenchFiles,
   type WorkbenchFileId,
 } from '@/constants/workbench-files';
 import { workbenchText } from '@/features/workbench/constants/workbench-text';
 import type { Locale } from '@/utils/locale';
+import { useTabInView } from './hooks/use-tab-in-view';
 
 type WorkbenchTabsProps = {
   locale: Locale;
-  tabs: readonly WorkbenchFileId[];
   activeFile: WorkbenchFileId;
   onOpenFile: (id: WorkbenchFileId) => void;
-  onCloseTab: (id: WorkbenchFileId) => void;
 };
 
-/** One tab per open file, in opening order, each with its close button. */
+/** One tab per file, in explorer order, the active one always in view. */
 export function WorkbenchTabs({
   locale,
-  tabs,
   activeFile,
   onOpenFile,
-  onCloseTab,
 }: WorkbenchTabsProps) {
-  const text = workbenchText[locale];
+  const setStrip = useTabInView(activeFile, locale);
 
   return (
-    <Tabs role="group" aria-label={text.openFiles}>
-      {tabs.map((fileId) => {
-        const file = workbenchFiles[fileId];
+    <Tabs
+      ref={setStrip}
+      role="group"
+      aria-label={workbenchText[locale].openFiles}
+      className="no-scrollbar"
+    >
+      {workbenchFileIds.map((fileId) => {
         const active = fileId === activeFile;
 
         return (
           <Tab key={fileId} active={active}>
             <TabTrigger
-              icon={file.icon}
+              icon={workbenchFiles[fileId].icon}
               aria-current={active ? 'page' : undefined}
               onClick={() => onOpenFile(fileId)}
             >
-              {file.name[locale]}
+              {workbenchFiles[fileId].name[locale]}
             </TabTrigger>
-            <TabClose
-              aria-label={text.closeTab(file.name[locale])}
-              onClick={() => onCloseTab(fileId)}
-            />
           </Tab>
         );
       })}

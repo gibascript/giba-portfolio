@@ -5,11 +5,13 @@ import type { Stage } from '@/context/workbench/utils/stage-motion';
 
 /**
  * The stage the page rests on (`null` while a transition shows both), the
- * open file, and how to show what a URL names.
+ * active file, the count of navigations (`visit`), and how to show what a URL
+ * names.
  */
 export type HashSyncOptions = {
   restingStage: Stage | null;
   activeFile: WorkbenchFileId;
+  visit: number;
   openFile: (id: WorkbenchFileId) => void;
   showHero: () => void;
 };
@@ -17,17 +19,26 @@ export type HashSyncOptions = {
 /**
  * Keeps the URL hash in step with the screen at rest: `#/<file>` on the
  * workbench, no hash on the hero; a scroll stopped halfway keeps the last
- * one. Each change becomes a history entry, so the browser back and forward
- * buttons walk through the files and the hero; the first sync only replaces
- * the entry, dropping an unknown hash.
+ * one.
+ *
+ * @remarks
+ * Opening a file (a new `visit`) or changing stage adds a history entry, so
+ * the browser back and forward buttons walk through them. A file reached by
+ * scrolling only renames the current entry, and so does the first sync, which
+ * drops an unknown hash. Back and forward change the URL first, so the sync
+ * they cause finds nothing to write. The visit does not count on the hero: a
+ * file opened there is written when the workbench lands.
  */
 export function useHashSync({
   restingStage,
   activeFile,
+  visit,
   openFile,
   showHero,
 }: HashSyncOptions) {
-  const firstSync = useRef(true);
+  const synced = useRef<{ stage: Stage; visit: number } | null>(null);
+  const hash = restingStage && screenHash(restingStage, activeFile);
+  const shownVisit = restingStage === 'workbench' ? visit : 0;
 
   useEffect(() => {
     const showUrl = () => {
@@ -50,17 +61,19 @@ export function useHashSync({
   }, [openFile, showHero]);
 
   useEffect(() => {
-    if (!restingStage) {
+    if (restingStage === null || hash === null) {
       return;
     }
 
-    const hash = screenHash(restingStage, activeFile);
+    const last = synced.current;
+    const navigated =
+      last !== null &&
+      (last.stage !== restingStage || last.visit !== shownVisit);
+    synced.current = { stage: restingStage, visit: shownVisit };
 
     if (window.location.hash !== hash) {
       const url = hash || window.location.pathname + window.location.search;
-      const method = firstSync.current ? 'replaceState' : 'pushState';
-      window.history[method](null, '', url);
+      window.history[navigated ? 'pushState' : 'replaceState'](null, '', url);
     }
-    firstSync.current = false;
-  }, [restingStage, activeFile]);
+  }, [restingStage, hash, shownVisit]);
 }

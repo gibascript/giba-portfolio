@@ -1,8 +1,5 @@
 import { useEffect, useState } from 'react';
 
-/** Fewest line numbers shown, even for a short file. */
-const minLines = 40;
-
 /** Height of a line number row: the 20px of `leading-code`. */
 const lineHeight = 20;
 
@@ -17,11 +14,11 @@ export type LineCount = [
 
 /**
  * Counts the editor line numbers: one per 20px row of the element given to
- * `measure` (as its `ref`), never fewer than 40, updated as it resizes.
+ * `measure` (as its `ref`), updated as it resizes.
  */
 export function useLineCount(): LineCount {
   const [element, setElement] = useState<HTMLElement | null>(null);
-  const [lines, setLines] = useState(minLines);
+  const [lines, setLines] = useState(0);
 
   useEffect(() => {
     if (!element) {
@@ -29,9 +26,7 @@ export function useLineCount(): LineCount {
     }
 
     const observer = new ResizeObserver(() => {
-      setLines(
-        Math.max(minLines, Math.ceil(element.offsetHeight / lineHeight)),
-      );
+      setLines(Math.ceil(element.offsetHeight / lineHeight));
     });
     observer.observe(element);
 

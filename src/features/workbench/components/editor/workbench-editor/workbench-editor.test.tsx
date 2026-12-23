@@ -1,32 +1,30 @@
-import { render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { mockResizeObserver } from '@/test/resize-observer';
 import { WorkbenchEditor } from './workbench-editor';
 
 describe('WorkbenchEditor', () => {
-  beforeEach(() => {
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        observe() {}
-        disconnect() {}
-      },
-    );
-  });
-
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-
-  it('shows the file as main content, with line numbers hidden from screen readers', () => {
+  it('shows the files as main content, with line numbers hidden from screen readers', () => {
+    const { notifyResize } = mockResizeObserver();
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(60);
     render(
-      <WorkbenchEditor>
-        <h2>Sobre</h2>
+      <WorkbenchEditor
+        activeFile="about"
+        visit={0}
+        showing
+        onReachFile={vi.fn()}
+      >
+        <div data-chapter="about">
+          <h2>Sobre</h2>
+        </div>
       </WorkbenchEditor>,
     );
+    act(() => notifyResize());
 
-    expect(screen.getByRole('main')).toContainElement(
+    const editor = screen.getByRole('main');
+    expect(editor).toContainElement(
       screen.getByRole('heading', { name: 'Sobre' }),
     );
-    expect(screen.getByText('40').closest('[aria-hidden]')).not.toBeNull();
+    expect(screen.getByText('1 2 3').closest('[aria-hidden]')).not.toBeNull();
   });
 });

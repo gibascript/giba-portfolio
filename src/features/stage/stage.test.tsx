@@ -20,9 +20,12 @@ function WorkbenchScreen() {
   const workbench = useWorkbenchContext();
 
   return (
-    <button type="button" onClick={() => workbench.showStage('hero')}>
-      Início
-    </button>
+    <>
+      <button type="button" onClick={() => workbench.showStage('hero')}>
+        Início
+      </button>
+      <main tabIndex={-1} />
+    </>
   );
 }
 
@@ -53,10 +56,18 @@ describe('Stage', () => {
 
     expect(open.closest('[inert]')).not.toBeNull();
     expect(home.closest('[inert]')).toBeNull();
-    expect(home.parentElement).toHaveFocus();
+    expect(screen.getByRole('main')).toHaveFocus();
 
     await userEvent.click(home);
 
     expect(open.parentElement).toHaveFocus();
+  });
+
+  it('focuses the editor of a page that opens on the workbench', () => {
+    window.history.replaceState(null, '', '/#/contact');
+
+    renderStage();
+
+    expect(screen.getByRole('main')).toHaveFocus();
   });
 });

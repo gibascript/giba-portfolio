@@ -44,7 +44,7 @@ export default function Stage({ heroScreen, workbenchScreen }: StageProps) {
         tabIndex={-1}
         inert={workbench.stage !== 'hero'}
         className={cn(
-          'absolute inset-0 stage-hero overflow-x-hidden overflow-y-auto focus-visible:shadow-none',
+          'no-scrollbar absolute inset-0 stage-hero overflow-x-hidden overflow-y-auto focus-visible:shadow-none',
           !workbench.heroVisible && 'invisible',
         )}
       >

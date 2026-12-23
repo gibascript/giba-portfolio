@@ -4,14 +4,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { WorkbenchPager } from './workbench-pager';
 
 describe('WorkbenchPager', () => {
-  it('names the neighbor files, wrapping from the first file to the last', async () => {
-    const onStep = vi.fn();
+  it('opens the neighbors of its own file, wrapping at the ends', async () => {
+    const onOpenFile = vi.fn();
     render(
       <WorkbenchPager
         locale="pt"
-        activeFile="about"
+        file="about"
+        active={false}
         shortcutsEnabled
-        onStep={onStep}
+        onOpenFile={onOpenFile}
       />,
     );
 
@@ -22,6 +23,27 @@ describe('WorkbenchPager', () => {
       screen.getByRole('button', { name: 'Próximo arquivo: experiencia.ts' }),
     );
 
-    expect(onStep.mock.calls).toEqual([[-1], [1]]);
+    expect(onOpenFile.mock.calls).toEqual([['contact'], ['experience']]);
+  });
+
+  it.each([
+    { active: true, keys: ']' },
+    { active: false, keys: null },
+  ])('announces the keys only when active: $active', ({ active, keys }) => {
+    render(
+      <WorkbenchPager
+        locale="en"
+        file="stack"
+        active={active}
+        shortcutsEnabled
+        onOpenFile={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen
+        .getByRole('button', { name: 'Next file: education.md' })
+        .getAttribute('aria-keyshortcuts'),
+    ).toBe(keys);
   });
 });

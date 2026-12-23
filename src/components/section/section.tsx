@@ -1,19 +1,31 @@
-import { use, useId, type ComponentProps } from 'react';
+import {
+  use,
+  useId,
+  type ComponentProps,
+  type ComponentPropsWithoutRef,
+} from 'react';
 import { cn } from '@/utils/cn';
+import { useReveal } from './hooks/use-reveal';
 import { SectionTitleIdContext } from './section-context';
 
 /**
- * One workbench file of the portfolio (about, experience…), revealed with a
- * short fade when opened and named by its {@link SectionTitle}.
+ * One workbench file of the portfolio (about, experience…), revealed the first
+ * time it is seen and named by its {@link SectionTitle}.
  */
-export function Section({ className, ...props }: ComponentProps<'section'>) {
+export function Section({
+  className,
+  ...props
+}: ComponentPropsWithoutRef<'section'>) {
   const titleId = useId();
+  const [observe, revealed] = useReveal();
 
   return (
     <SectionTitleIdContext value={titleId}>
       <section
+        ref={observe}
         aria-labelledby={titleId}
-        className={cn('animate-reveal', className)}
+        data-revealed={revealed || undefined}
+        className={cn('section-reveal', className)}
         {...props}
       />
     </SectionTitleIdContext>

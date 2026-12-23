@@ -17,6 +17,60 @@
   will-change: transform;
 }
 
+/*
+ * The scrolling editor. As a size container, it lets the chapters take a share
+ * of its height (`cqh`). The mask fades its edges, and the scroll padding
+ * keeps focused elements out of the fade. The scroll is anchored by script on
+ * layout changes, so the browser's own anchoring stays off.
+ */
+@utility reel {
+  container-type: size;
+  overflow-anchor: none;
+  scroll-padding-block: calc(--theme(--spacing-reel-fade-top) + 8px)
+    calc(--theme(--spacing-reel-fade-bottom) + 8px);
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 --theme(--spacing-reel-fade-top),
+    #000 calc(100% - --theme(--spacing-reel-fade-bottom)),
+    transparent
+  );
+}
+
+/* Reading progress, from `--reel-progress` (0 to 1), painted on every frame. */
+@utility reel-progress {
+  transform: scaleX(var(--reel-progress, 0));
+  transform-origin: 0 50%;
+}
+
+/* Scrolls without a scrollbar, for areas that show their scroll otherwise. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/*
+ * A section rising into focus once `data-revealed` is set. Only hidden where
+ * motion is welcome: with reduced motion the content is always there.
+ */
+@utility section-reveal {
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity 900ms --theme(--ease-reveal),
+      filter 900ms --theme(--ease-reveal),
+      transform 1100ms --theme(--ease-reveal);
+
+    &:not([data-revealed]) {
+      opacity: 0;
+      filter: blur(8px);
+      transform: translateY(28px);
+    }
+  }
+}
+
 /* Blinking block cursor after the hero typing effect. */
 @utility typing-cursor {
   display: inline-block;

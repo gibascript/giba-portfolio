@@ -9,7 +9,8 @@ import { extendTailwindMerge } from 'tailwind-merge';
 const twMerge = extendTailwindMerge({
   extend: {
     theme: {
-      animate: ['reveal', 'reveal-fast', 'blink'],
+      animate: ['reveal-fast', 'blink'],
+      ease: ['reveal'],
       container: [
         'lead',
         'headline',
@@ -30,6 +31,10 @@ const twMerge = extendTailwindMerge({
         'hero-dot',
         'palette',
         'palette-top',
+        'chapter',
+        'chapter-last',
+        'reel-fade-top',
+        'reel-fade-bottom',
       ],
       text: [
         'prose',
