@@ -146,8 +146,11 @@ Tailwind CSS 4, configured in CSS. `src/styles/global.css` imports, in order:
 - `theme.css`: the semantic tokens as `@theme` variables;
 - `base.css`: element defaults (focus ring, links, scrollbars, reduced motion);
 - `utilities.css`: custom `@utility` classes that need values a token cannot
-  express, such as the stage transition driven by `--stage-progress` or the
-  fade of the editor `reel`.
+  express, such as the stage transition driven by `--stage-progress`, the
+  fade of the editor `reel` or the tones of the `hero-swell`.
+
+Every text to read in the hero carries `data-quiet`, which keeps the animated
+swell behind it off the text (see `docs/arquitetura.md`).
 
 Rules:
 

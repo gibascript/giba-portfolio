@@ -133,6 +133,8 @@
   --container-*: initial;
   --container-lead: 18ch;
   --container-headline: 62ch;
+  /* The longest typed role of the hero, with its prompt and cursor. */
+  --container-role: 35ch;
   --container-paragraph: 64ch;
   --container-summary: 68ch;
   --container-bullet: 72ch;

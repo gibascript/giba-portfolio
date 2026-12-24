@@ -14,6 +14,7 @@ const twMerge = extendTailwindMerge({
       container: [
         'lead',
         'headline',
+        'role',
         'paragraph',
         'summary',
         'bullet',

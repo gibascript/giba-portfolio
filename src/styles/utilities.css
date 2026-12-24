@@ -81,3 +81,56 @@
   background-color: --theme(--background-color-accent);
   animation: --theme(--animate-blink);
 }
+
+/*
+ * The swell behind the hero, and the only place that maps the palette to it:
+ * `deep`, `body` and `crest` are the water, from the bottom up, `spray` and
+ * `spark` the specks above it. The tones must resolve to hex colors, which are
+ * handed to WebGL. The canvas fades in once painted; without WebGL
+ * (`missing`), a still, dotted glow takes the corner no text reaches.
+ */
+@utility hero-swell {
+  --swell-deep: var(--syn-tag);
+  --swell-body: var(--syn-function);
+  --swell-crest: var(--ayu-accent);
+  --swell-spray: var(--ink-62);
+  --swell-spark: var(--syn-tag);
+  --swell-glow: 90px 45%;
+
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+
+  @variant md {
+    @media (min-height: 800px) {
+      --swell-glow: 40% 24%;
+    }
+  }
+
+  & > canvas {
+    position: absolute;
+    inset: 0 auto auto 0;
+    image-rendering: pixelated;
+    opacity: 0;
+    transition: opacity 600ms --theme(--ease-out);
+  }
+
+  &[data-state='live'] > canvas {
+    opacity: 1;
+  }
+
+  &[data-state='missing']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(
+      var(--swell-glow) at 100% 100%,
+      var(--swell-crest),
+      var(--swell-body) 30%,
+      transparent
+    );
+    mask: radial-gradient(circle, #000 0.75px, transparent 1px) 0 0 / 4px 4px;
+  }
+}

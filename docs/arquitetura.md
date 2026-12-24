@@ -136,6 +136,45 @@ atualizada a cada segundo) e o botão `PT-BR | EN`.
   de tela recebem só o primeiro; com movimento reduzido ele aparece inteiro), a
   headline, o botão "Abrir workbench" e um explorer que abre cada arquivo.
 
+### Fundo do hero (`HeroSwell`)
+
+Três ondas de grão grosso sobre preto puro, desenhadas por um fragment shader
+próprio em WebGL 2, sem biblioteca. É decorativo: `aria-hidden`, não recebe
+clique nem foco e não aumenta a área de rolagem do hero.
+
+```mermaid
+flowchart LR
+  Layout["swell-layout: tamanho, proporção de pixels, tons, caixas data-quiet"] --> Fit["swell-renderer: fit"]
+  Fit --> Draw["draw (1 triângulo)"]
+  Clock["useSwellClock: 20 quadros/s"] --> Draw
+  Painter["swell-painter: canvas, contexto perdido e devolvido"] --> Fit
+```
+
+- **Grão:** cada célula (cerca de 1,5px, sempre pixels inteiros da tela) sorteia
+  um número que arredonda a luz para preto ou para um de três tons, e sorteia de
+  novo a cada 2,6s. Sem luz, o pixel é `#000`.
+- **Cores:** só as variáveis `--swell-*` da utilidade `hero-swell`, que apontam
+  para a paleta (dourado, laranja e azul da sintaxe). Precisam resultar em cor
+  hexadecimal, pois são lidas e entregues ao WebGL.
+- **Texto sempre sobre preto:** todo texto de leitura do hero leva `data-quiet`
+  (`data-quiet="content"` usa a caixa do conteúdo, não a do elemento). A luz é
+  zero nessas caixas, e as ondas passam por baixo delas seguindo uma linha
+  suave (`utils/shoreline`). Texto novo no hero precisa do atributo. O shader
+  aceita 12 caixas; além disso, as mais próximas são unidas
+  (`utils/quiet-boxes`), e nenhuma perde a proteção.
+- **Medidas:** o layout só é lido quando o hero ou uma caixa muda de tamanho
+  (janela, idioma, fonte que chega depois) ou quando a janela vai para uma tela
+  com outra densidade. Nenhum quadro lê o layout.
+- **Quando se move:** com o hero visível, a página visível e sem
+  `prefers-reduced-motion`. Fora disso o quadro atual fica parado e nada é
+  agendado; ao voltar, continua de onde estava.
+- **Carregamento:** o WebGL só começa depois da primeira pintura, e o canvas
+  aparece com um fade de 600ms (sem fade com movimento reduzido). Em um link
+  direto para um arquivo, só começa quando o hero aparece pela primeira vez.
+- **Sem WebGL 2, ou com o contexto perdido** (`data-state="missing"`): um brilho
+  pontilhado em CSS, no canto que nenhum texto alcança. Quando o navegador
+  devolve o contexto, a onda volta no mesmo instante em que parou.
+
 ## Estado compartilhado
 
 | Contexto (`src/context/`) | Responsabilidade | Status |
@@ -169,6 +208,7 @@ O hash segue a tela pelo `id` do arquivo, que não muda com o idioma:
 | `constants/ui-text.ts` | rótulos usados por 2+ features (Explorer, Seções, Links, Comandos, Baixar currículo, Copiar e-mail, E-mail copiado) |
 | `constants/storage-keys.ts`, `media-queries.ts`, `durations.ts` | chaves de `localStorage`, consultas de mídia (`wide` = 860px, reduced motion), duração do feedback de cópia |
 | `hooks/use-media-query` | segue uma media query (`useSyncExternalStore`) |
+| `hooks/use-document-visible` | se a página está à vista (não em aba de fundo) |
 | `hooks/use-local-storage` | preferência em JSON; valor inválido ou storage bloqueado não quebram |
 | `hooks/use-clipboard` | copia e marca `copied` por 2,2 s; cópia recusada não é anunciada |
 | `utils/locale` | `Locale`, `Localized<T>`, `isLocale`, `htmlLangs` |
@@ -185,7 +225,7 @@ global.css ─┬─ tailwindcss
             ├─ tokens.css   paleta crua: --gray-*, --ink-*, --syn-*, --ayu-*
             ├─ theme.css    @theme: tokens semânticos do Tailwind
             ├─ base.css     padrões de elementos (foco, links, scrollbar, reduced motion)
-            └─ utilities.css  @utility próprias (stage-*, reel, section-reveal, no-scrollbar)
+            └─ utilities.css  @utility próprias (stage-*, reel, section-reveal, no-scrollbar, hero-swell)
 ```
 
 Princípios do giba-ds aplicados no tema:
@@ -207,7 +247,8 @@ Princípios do giba-ds aplicados no tema:
   linhas).
 - **Movimento** curto e ease-out: `animate-reveal-fast` (120ms, paleta),
   `animate-blink` (cursor do hero). A exceção é a entrada das seções
-  (`section-reveal`), que assenta em cerca de 1s com `--ease-reveal`.
+  (`section-reveal`), que assenta em cerca de 1s com `--ease-reveal`, e o fundo
+  do hero, que se move devagar o tempo todo.
 
 As escalas padrão do Tailwind substituídas são zeradas, então classes fora do
 design system (`bg-red-500`, `text-base`) não geram CSS.
