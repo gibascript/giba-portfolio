@@ -82,6 +82,14 @@ describe('shouldMoveStage', () => {
     );
   });
 
+  it('takes every scroll while the transition animates by itself', () => {
+    const { root, inner } = stageWith(scroller({ top: 100, room: 300 }));
+    const takes = (delta: number) =>
+      shouldMoveStage({ target: null, delta, from: inner, root });
+
+    expect([40, -40, 0].map(takes)).toEqual([true, true, false]);
+  });
+
   it('keeps driving a transition in progress, whatever is under the pointer', () => {
     const { root, inner } = stageWith(scroller({ top: 0, room: 300 }));
 

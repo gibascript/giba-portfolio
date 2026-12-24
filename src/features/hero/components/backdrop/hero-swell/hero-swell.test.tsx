@@ -45,6 +45,25 @@ describe('HeroSwell', () => {
     expect(host).toHaveAttribute('data-state', 'missing');
   });
 
+  it('shows the fallback, for good, on a software renderer', () => {
+    const webGl = mockWebGl(true, 'Google SwiftShader');
+    const { host, canvas } = renderSwell();
+    wait(1000);
+
+    expect(host).toHaveAttribute('data-state', 'missing');
+    expect(webGl.framesDrawn()).toBe(0);
+    expect(webGl.contextsOpen()).toBe(0);
+
+    // The browser reports the release as a loss: the page must not undo it.
+    let askedBack = true;
+    act(() => {
+      askedBack = webGl.loseContext(canvas());
+    });
+
+    expect(askedBack).toBe(false);
+    expect(host).toHaveAttribute('data-state', 'missing');
+  });
+
   it('moves at about 20 frames per second', () => {
     const webGl = mockWebGl(true);
     const { host } = renderSwell();
@@ -127,8 +146,12 @@ describe('HeroSwell', () => {
     wait(100);
     setPaused(true);
     const before = webGl.framesDrawn();
-    act(notifyResize);
 
+    // Observers first report the size they found, already painted.
+    act(notifyResize);
+    expect(webGl.framesDrawn()).toBe(before);
+
+    act(notifyResize);
     expect(webGl.framesDrawn()).toBe(before + 1);
   });
 

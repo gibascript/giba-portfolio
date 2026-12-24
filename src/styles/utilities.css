@@ -3,6 +3,9 @@
  * 0 (hero) to 1 (workbench), on every animation frame; the layers derive
  * their motion from it, without a React render per frame. The mapping is
  * linear, so scrolling moves the workbench as a page scroll would.
+ *
+ * While the sand of `stage-dissolve` is drawn (`data-dissolve` on the root),
+ * the layers stand still instead, each clipped to its side of the front.
  */
 @utility stage-hero {
   transform-origin: 50% 0%;
@@ -10,11 +13,31 @@
   transform: translateY(calc(var(--stage-progress, 0) * -32vh))
     scale(calc(1 - var(--stage-progress, 0) * 0.5));
   will-change: transform, opacity;
+
+  [data-dissolve] > & {
+    opacity: 1;
+    transform: none;
+    clip-path: var(--dissolve-ahead);
+  }
 }
 
 @utility stage-workbench {
   transform: translateY(calc((1 - var(--stage-progress, 0)) * 100%));
   will-change: transform;
+
+  [data-dissolve] > & {
+    transform: none;
+    clip-path: var(--dissolve-behind);
+  }
+}
+
+/* The sand between the layers, over both and only while they change. */
+@utility stage-dissolve {
+  visibility: hidden;
+
+  [data-dissolve] > & {
+    visibility: visible;
+  }
 }
 
 /*
@@ -83,25 +106,39 @@
 }
 
 /*
- * The swell behind the hero, and the only place that maps the palette to it:
- * `deep`, `body` and `crest` are the water, from the bottom up, `spray` and
- * `spark` the specks above it. The tones must resolve to hex colors, which are
- * handed to WebGL. The canvas fades in once painted; without WebGL
- * (`missing`), a still, dotted glow takes the corner no text reaches.
+ * An area filled by a canvas of sand (`useSandCanvas`), and the only place that
+ * maps the palette to it: `deep`, `body` and `crest` are the sand, from the
+ * darkest up, `spray` and `spark` the loose specks. The tones must resolve to
+ * hex colors, which are handed to WebGL.
  */
-@utility hero-swell {
+@utility sand-canvas {
   --swell-deep: var(--syn-tag);
   --swell-body: var(--syn-function);
   --swell-crest: var(--ayu-accent);
   --swell-spray: var(--ink-62);
   --swell-spark: var(--syn-tag);
-  --swell-glow: 90px 45%;
 
   position: absolute;
   inset: 0;
-  z-index: -1;
   overflow: hidden;
   pointer-events: none;
+
+  & > canvas {
+    position: absolute;
+    inset: 0 auto auto 0;
+    image-rendering: pixelated;
+  }
+}
+
+/*
+ * The swell behind the hero, a `sand-canvas`. The canvas fades in once painted;
+ * without WebGL (`missing`), a still, dotted glow takes the corner no text
+ * reaches.
+ */
+@utility hero-swell {
+  --swell-glow: 90px 45%;
+
+  z-index: -1;
 
   @variant md {
     @media (min-height: 800px) {
@@ -110,9 +147,6 @@
   }
 
   & > canvas {
-    position: absolute;
-    inset: 0 auto auto 0;
-    image-rendering: pixelated;
     opacity: 0;
     transition: opacity 600ms --theme(--ease-out);
   }

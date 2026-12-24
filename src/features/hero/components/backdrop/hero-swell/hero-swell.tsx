@@ -15,5 +15,12 @@ export function HeroSwell({ paused }: HeroSwellProps) {
   const host = useRef<HTMLDivElement>(null);
   const state = useSwell(host, paused);
 
-  return <div ref={host} aria-hidden data-state={state} className="hero-swell" />;
+  return (
+    <div
+      ref={host}
+      aria-hidden
+      data-state={state}
+      className="sand-canvas hero-swell"
+    />
+  );
 }

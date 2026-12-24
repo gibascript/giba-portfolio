@@ -30,8 +30,10 @@ seção do portfólio é um "arquivo" com a cara do seu tipo (`.md`, `.ts`,
 ## Funcionalidades
 
 - **Transição por rolagem:** a roda do mouse ou o toque levam do hero ao
-  workbench e de volta, e a transição para onde a rolagem parar. Também dá para
-  entrar pelo botão "Abrir workbench" ou pelo explorer do hero.
+  workbench e de volta, com uma frente de areia que desfaz uma tela e revela a
+  outra, e a transição para onde a rolagem parar. Também dá para entrar pelo
+  botão "Abrir workbench" ou pelo explorer do hero. Sem WebGL 2, o workbench
+  sobe sobre o hero.
 - **Fundo do hero:** ondas de grão que se movem devagar sobre o preto, em WebGL
   2, sem encostar no texto. Param quando o hero sai da tela.
 - **Workbench:** explorer com os 8 arquivos e links (GitHub, LinkedIn,
@@ -93,8 +95,8 @@ escolha fica salva no navegador.
 | Gerenciador de pacotes | [Bun](https://bun.sh)                                                                                                              |
 
 Não há bibliotecas de estado global, de animação nem de ícones: o estado
-compartilhado usa contextos do React, as animações são CSS (o fundo do hero é um
-shader próprio) e os ícones de tipo de arquivo são assets próprios.
+compartilhado usa contextos do React, as animações são CSS (o fundo do hero e a
+dissolução são shaders próprios) e os ícones de tipo de arquivo são assets próprios.
 
 ## Como rodar
 
@@ -125,8 +127,8 @@ src/
     stack/  education/  testimonials/  contact/
   context/            # locale (idioma) e workbench (arquivos, estágio, paleta, atalhos)
   components/         # UI compartilhada: Button, Kbd, Tabs, ListItem, Code, Section, Timeline…
-  hooks/              # use-media-query, use-local-storage, use-clipboard, use-document-visible
-  utils/              # funções puras: cn, locale, cyclic-step, platform
+  hooks/              # use-media-query, use-local-storage, use-document-visible, use-sand-canvas…
+  utils/              # funções puras: cn, locale, cyclic-step, platform, sand-shader…
   constants/          # arquivos do workbench, links, textos de interface, atalhos
   styles/             # fontes, paleta crua, tokens do @theme, base e utilitários
   assets/             # fontes, ícones e o currículo em PDF

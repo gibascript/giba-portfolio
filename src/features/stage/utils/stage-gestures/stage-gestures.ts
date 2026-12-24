@@ -11,7 +11,8 @@ const scrollSlack = 2;
  * At either end, scrolling first scrolls the content that still has room:
  * the hero going down, the open file (or any scrollable panel under the
  * pointer) going up. Scrolling up on the hero or down on the workbench never
- * moves the transition. Stopped anywhere in between, every scroll moves it.
+ * moves the transition. Stopped anywhere in between, or animating by itself,
+ * it takes every scroll, so no content scrolls underneath.
  */
 export function shouldMoveStage({ target, delta, from, root }: StageScroll) {
   if (delta === 0) {
