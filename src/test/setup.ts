@@ -6,16 +6,18 @@ import { mockIntersectionObserver } from './intersection-observer';
 import { mockMatchMedia } from './match-media';
 import { mockResizeObserver } from './resize-observer';
 import { installScrollToPolyfill } from './scroll-to';
+import { mockWebGl } from './web-gl';
 
 installDialogPolyfill();
 installScrollToPolyfill();
 
-// jsdom has none of these; tests start with no media query matching, and with
-// observers that report nothing.
+// jsdom has none of these; tests start with no media query matching, with
+// observers that report nothing, and without WebGL.
 beforeEach(() => {
   mockMatchMedia(false);
   mockIntersectionObserver();
   mockResizeObserver();
+  mockWebGl(false);
 });
 
 afterEach(() => {

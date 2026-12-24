@@ -112,13 +112,22 @@ atualizada a cada segundo) e o botão `PT-BR | EN`.
   `workbenchScreen`). A tela que não é a atual fica `inert` e, quando
   totalmente coberta, `invisible`.
 - O motor (`useStageMotion`, no `WorkbenchProvider`) guarda alvo e progresso
-  (0 = hero, 1 = workbench). A cada quadro o progresso anda uma fração da
-  distância até o alvo — 35% ao seguir a rolagem (só suaviza os degraus da
-  roda), 12% nas animações de botão e atalho — e vai, linear, para a variável
-  CSS `--stage-progress` da raiz. As utilidades `stage-hero` (some, sobe e
-  encolhe à metade) e `stage-workbench` (sobe de baixo) leem essa variável:
-  **não há render do React por quadro**; o React só atualiza ao trocar de
-  estágio ou de visibilidade.
+  (0 = hero, 1 = workbench) e escreve o progresso, linear, na variável CSS
+  `--stage-progress` da raiz a cada quadro: **não há render do React por
+  quadro**; o React só atualiza ao trocar de estágio ou de visibilidade. Quem
+  precisa de cada valor (a dissolução) se inscreve com `followStage`.
+- **Ritmo** (`utils/stage-motion`), sempre por tempo decorrido, igual em
+  qualquer taxa de quadros:
+  - botão, atalho, paleta, logo e arquivos do explorer: 1,2s para o caminho
+    inteiro (`durations.stageTrip`), com aceleração e freada; um trecho leva a
+    parte proporcional;
+  - rolagem: 35% da distância até o alvo a cada 1/60s, só para suavizar os
+    degraus da roda.
+- **Interrupção:** durante a animação, rolar no sentido contrário assume do
+  ponto em que ela está, e pedir o outro estágio volta dali. Rolar no mesmo
+  sentido (o embalo do trackpad depois do clique) ou pedir de novo o mesmo
+  estágio não muda nada: ela segue até o fim, no mesmo tempo. Enquanto ela dura,
+  nenhuma rolagem chega ao conteúdo do hero ou do editor.
 - **Rolagem livre:** roda do mouse e toque movem o alvo na proporção da
   própria altura da tela (rolar uma altura = transição inteira), como o
   conteúdo de uma página, e a transição **fica onde a rolagem parar**, sem
@@ -136,13 +145,75 @@ atualizada a cada segundo) e o botão `PT-BR | EN`.
   de tela recebem só o primeiro; com movimento reduzido ele aparece inteiro), a
   headline, o botão "Abrir workbench" e um explorer que abre cada arquivo.
 
+#### Dissolução (`StageDissolve`)
+
+Entre o hero e o workbench passa uma frente de areia soprada, do canto inferior
+direito ao superior esquerdo. As duas telas ficam paradas, cada uma recortada
+(`clip-path`) no seu lado da linha da frente, e a areia, opaca ali, esconde o
+corte. É função pura do progresso: vai, volta e fica bem parada em qualquer
+ponto. Em 0 e em 1 não há nada sobre a página.
+
+```mermaid
+flowchart LR
+  Motion["useStageMotion: followStage"] -->|"progresso, no mesmo quadro"| Front["useFront"]
+  Front --> Style["styleStage: data-dissolve e recortes na raiz"]
+  Front --> Draw["useSandCanvas: draw"]
+  Clock["useSandClock: 20 quadros/s"] -->|"parada no meio"| Front
+```
+
+- O canvas é do `features/stage`, fica sobre as duas telas e não cobre a barra
+  de status. É decorativo: `aria-hidden`, sem clique, foco nem rolagem.
+- **Clique com a transição parada:** o recorte vale também para o clique, então
+  ele cai na tela que se vê naquele ponto; se ela é a `inert`, nada acontece.
+- O atributo `data-dissolve` só existe na raiz enquanto a areia está desenhada, e as utilidades `stage-hero` e `stage-workbench` só trocam o deslize pela dissolução com ele. **Sem WebGL 2, com WebGL por software ou com o contexto perdido**, vale o deslize, no mesmo progresso: o hero some, sobe e encolhe à metade, e o workbench sobe de baixo.
+- O contexto WebGL é aberto depois da primeira pintura do hero. Em um link
+  direto para um arquivo, só na primeira volta ao hero. Com
+  `prefers-reduced-motion` não há canvas.
+
+### Fundo do hero (`HeroSwell`)
+
+Três ondas de grão grosso sobre preto puro, desenhadas por um fragment shader
+próprio em WebGL 2, sem biblioteca. É decorativo: `aria-hidden`, não recebe
+clique nem foco e não aumenta a área de rolagem do hero.
+
+```mermaid
+flowchart LR
+  Scene["swell-scene: shader e caixas data-quiet"] --> Canvas["useSandCanvas: canvas, tamanho, tons, contexto"]
+  Clock["useSandClock: 20 quadros/s"] --> Canvas
+```
+
+- **Grão:** cada célula (cerca de 1,5px, sempre pixels inteiros da tela) sorteia
+  um número que arredonda a luz para preto ou para um de três tons, e sorteia de
+  novo a cada 2,6s. Sem luz, o pixel é `#000`.
+- **Cores:** só as variáveis `--swell-*` da utilidade `sand-canvas`, que apontam
+  para a paleta (dourado, laranja e azul da sintaxe) e valem também para a
+  dissolução. Precisam resultar em cor
+  hexadecimal, pois são lidas e entregues ao WebGL.
+- **Texto sempre sobre preto:** todo texto de leitura do hero leva `data-quiet`
+  (`data-quiet="content"` usa a caixa do conteúdo, não a do elemento). A luz é
+  zero nessas caixas, e as ondas passam por baixo delas seguindo uma linha
+  suave (`utils/shoreline`). Texto novo no hero precisa do atributo. O shader
+  aceita 12 caixas; além disso, as mais próximas são unidas
+  (`utils/quiet-boxes`), e nenhuma perde a proteção.
+- **Medidas:** o layout só é lido quando o hero ou uma caixa muda de tamanho
+  (janela, idioma, fonte que chega depois) ou quando a janela vai para uma tela
+  com outra densidade. Nenhum quadro lê o layout.
+- **Quando se move:** com o hero visível, a página visível e sem
+  `prefers-reduced-motion`. Fora disso o quadro atual fica parado e nada é
+  agendado; ao voltar, continua de onde estava.
+- **Carregamento:** o WebGL só começa depois da primeira pintura, e o canvas
+  aparece com um fade de 600ms (sem fade com movimento reduzido). Em um link
+  direto para um arquivo, só começa quando o hero aparece pela primeira vez.
+- **Sem WebGL 2, só com WebGL por software ou com o contexto perdido** (`data-state="missing"`): um brilho pontilhado em CSS, no canto que nenhum texto alcança. Quando o navegador devolve o contexto, a onda volta no mesmo instante em que parou.
+- **WebGL por software:** o shader sairia caro na CPU, então o contexto é recusado, aqui e na dissolução. Além de `failIfMajorPerformanceCaveat`, que nem todo navegador cumpre, o nome do renderizador é conferido (`utils/webgl-renderer`): SwiftShader, llvmpipe, softpipe e Microsoft Basic Render Driver são software; um nome oculto ou desconhecido conta como GPU. O contexto recusado é liberado e não é pedido de volta.
+
 ## Estado compartilhado
 
 | Contexto (`src/context/`) | Responsabilidade | Status |
 | --- | --- | --- |
 | `locale/` | idioma ativo (`pt` padrão, `en`), persistência em `localStorage` (`gb-portfolio-lang`), `<html lang>`, `toggleLocale` | implementado |
 | `workbench/` | arquivo ativo: `openFile` e `stepFile` navegam (contam uma `visit`), `reachFile` registra o arquivo alcançado pela rolagem; clipboard compartilhado | implementado |
-| `workbench/` (estágio) | `stage`, visibilidade das telas, `showStage`, `moveStageBy` (ver Estágios) | implementado |
+| `workbench/` (estágio) | `stage`, visibilidade das telas, `showStage`, `moveStageBy`, `followStage` (ver Estágios) | implementado |
 | `workbench/` (paleta) | `paletteOpen`, `openPalette`, `closePalette`, `togglePalette` | implementado |
 | `workbench/` (atalhos) | `shortcutsEnabled`, `toggleShortcuts` (`localStorage` `gb-portfolio-shortcuts`) | implementado |
 
@@ -167,12 +238,17 @@ O hash segue a tela pelo `id` do arquivo, que não muda com o idioma:
 | `constants/workbench-files.ts` | os 8 arquivos por `id` (ícone, nome e título por idioma) e a ordem deles (`workbenchFileIds`) |
 | `constants/links.ts` | e-mail, GitHub, LinkedIn e o CV (`src/assets/gilberto-alves-cv.pdf`) |
 | `constants/ui-text.ts` | rótulos usados por 2+ features (Explorer, Seções, Links, Comandos, Baixar currículo, Copiar e-mail, E-mail copiado) |
-| `constants/storage-keys.ts`, `media-queries.ts`, `durations.ts` | chaves de `localStorage`, consultas de mídia (`wide` = 860px, reduced motion), duração do feedback de cópia |
+| `constants/storage-keys.ts`, `media-queries.ts`, `durations.ts` | chaves de `localStorage`, consultas de mídia (`wide` = 860px, reduced motion), duração do feedback de cópia e da troca de estágio |
 | `hooks/use-media-query` | segue uma media query (`useSyncExternalStore`) |
+| `hooks/use-document-visible` | se a página está à vista (não em aba de fundo) |
+| `hooks/use-sand-canvas` | canvas WebGL de areia: abre, ajusta ao tamanho e à densidade da tela, trata contexto perdido e devolvido (hero e dissolução) |
+| `hooks/use-sand-clock` | instante da areia, 20 vezes por segundo, sem saltos ao pausar |
 | `hooks/use-local-storage` | preferência em JSON; valor inválido ou storage bloqueado não quebram |
 | `hooks/use-clipboard` | copia e marca `copied` por 2,2 s; cópia recusada não é anunciada |
 | `utils/locale` | `Locale`, `Localized<T>`, `isLocale`, `htmlLangs` |
 | `utils/cyclic-step` | passo circular para arquivo anterior/próximo |
+| `utils/sand-shader`, `sand-grain`, `sand-tones`, `sand-clock` | o que os shaders de areia têm em comum: luz em grão, tamanho do grão, cores, relógio |
+| `utils/webgl-renderer` | reconhece, pelo nome do renderizador, o WebGL emulado em software |
 
 ## Design tokens
 
@@ -185,7 +261,7 @@ global.css ─┬─ tailwindcss
             ├─ tokens.css   paleta crua: --gray-*, --ink-*, --syn-*, --ayu-*
             ├─ theme.css    @theme: tokens semânticos do Tailwind
             ├─ base.css     padrões de elementos (foco, links, scrollbar, reduced motion)
-            └─ utilities.css  @utility próprias (stage-*, reel, section-reveal, no-scrollbar)
+            └─ utilities.css  @utility próprias (stage-*, reel, section-reveal, no-scrollbar, sand-canvas, hero-swell)
 ```
 
 Princípios do giba-ds aplicados no tema:
@@ -207,7 +283,8 @@ Princípios do giba-ds aplicados no tema:
   linhas).
 - **Movimento** curto e ease-out: `animate-reveal-fast` (120ms, paleta),
   `animate-blink` (cursor do hero). A exceção é a entrada das seções
-  (`section-reveal`), que assenta em cerca de 1s com `--ease-reveal`.
+  (`section-reveal`), que assenta em cerca de 1s com `--ease-reveal`, a troca de
+  estágio (1,2s) e o fundo do hero, que se move devagar o tempo todo.
 
 As escalas padrão do Tailwind substituídas são zeradas, então classes fora do
 design system (`bg-red-500`, `text-base`) não geram CSS.

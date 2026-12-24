@@ -9,25 +9,21 @@ import { vi } from 'vitest';
  */
 export function mockMatchMedia(matches = false) {
   let current = matches;
-  const listeners = new Set<EventListener>();
+  const changes = new EventTarget();
 
   vi.stubGlobal('matchMedia', (query: string): Partial<MediaQueryList> => ({
     media: query,
     get matches() {
       return current;
     },
-    addEventListener: (_type: string, listener: EventListener) => {
-      listeners.add(listener);
-    },
-    removeEventListener: (_type: string, listener: EventListener) => {
-      listeners.delete(listener);
-    },
+    addEventListener: changes.addEventListener.bind(changes),
+    removeEventListener: changes.removeEventListener.bind(changes),
   }));
 
   return {
     setMatches(next: boolean) {
       current = next;
-      listeners.forEach((listener) => listener(new Event('change')));
+      changes.dispatchEvent(new Event('change'));
     },
   };
 }

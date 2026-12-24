@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useWorkbenchContext } from '@/context/workbench/use-workbench-context';
+import { StageDissolve } from '@/features/stage/components/transition/stage-dissolve';
 import { useStageFocus } from '@/features/stage/hooks/use-stage-focus';
 import { useStageGestures } from '@/features/stage/hooks/use-stage-gestures';
 import { cn } from '@/utils/cn';
@@ -11,9 +12,10 @@ type StageProps = {
 
 /**
  * The two stacked screens of the page: the hero, and the workbench, which
- * rises over it as the visitor scrolls (or opens it). The screen not current
- * is `inert`, and hidden once covered. Both screens are given by the app, so
- * this feature imports neither.
+ * takes its place as the visitor scrolls (or opens it): out of a front of blown
+ * sand or, without WebGL, rising over it. The screen not current is `inert`,
+ * and hidden once covered. Both screens are given by the app, so this feature
+ * imports neither.
  */
 export default function Stage({ heroScreen, workbenchScreen }: StageProps) {
   const workbench = useWorkbenchContext();
@@ -62,6 +64,13 @@ export default function Stage({ heroScreen, workbenchScreen }: StageProps) {
       >
         {workbenchScreen}
       </div>
+      {root && (
+        <StageDissolve
+          root={root}
+          midway={workbench.heroVisible && workbench.workbenchVisible}
+          followStage={workbench.followStage}
+        />
+      )}
     </div>
   );
 }
